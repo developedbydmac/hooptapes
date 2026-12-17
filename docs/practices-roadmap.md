@@ -15,6 +15,41 @@ in the README.
 | Canary releases | Argo Rollouts sends a small share of traffic to a new alerts-service version, watches the SLO metric, and rolls back on its own if it gets worse | Sprint 5, once Argo CD works | A rollout that promoted, and one that rolled back on purpose |
 | Tracing | OpenTelemetry follows one score update from the poller through the queue to the alert that goes out | Sprint 5, once there is more than one service | A trace screenshot showing every hop and its timing |
 
+## How each practice changes the build
+
+The foundation being built now plans one GitHub Actions workflow: build the poller image, scan
+it, push it to ECR, and deploy it to ECS Fargate through OIDC with Terraform. Logs go to
+CloudWatch, a metric filter feeds an alarm, and the alarm emails through SNS. Each practice
+adds to that flow instead of replacing it.
+
+| Practice | In the foundation | What it adds to the build | Where the change lives |
+|---|---|---|---|
+| Platform thinking | One workflow, written for the poller | The steps move into a reusable workflow (`workflow_call`). The poller's workflow becomes a few lines that call it with the service name, and later services call the same one | `.github/workflows/` |
+| SLOs and error budgets | One alarm that fires when the feed breaks or goes stale | The stale-feed alarm becomes the feed freshness SLO: a target, an error budget, and fast and slow burn-rate alarms beside the existing alarm | `docs/slo.md`, the alarm module in `infra/` |
+| Supply-chain security | Image scan in CI | Right after the scan, CI writes an SBOM and signs the image before it's pushed. From Sprint 4 the deploy checks the signature first | The workflow; an admission policy on EKS |
+| GitOps | Terraform applies from CI | Terraform still builds AWS (network, EKS, ECR, alarms). For the alerts service on EKS, CI stops at "image pushed" and updates the tag in `k8s/`; Argo CD sees the merged change and deploys it. The poller stays on ECS | `k8s/` (Helm values), Argo CD on EKS |
+| Canary releases | A deploy replaces the old version all at once | The alerts service's Deployment becomes an Argo Rollout: a small share of traffic first, an analysis step that reads the SLO metric, then promote or roll back | `k8s/` (Rollout and AnalysisTemplate) |
+| Tracing | Structured logs only | The poller and alerts service send OpenTelemetry spans, so one score update can be followed from feed to alert | Service code, a collector, a trace viewer |
+
+### The pipeline, start to finish
+
+```
+ pull request ─▶ build ─▶ test ─▶ scan ─▶ SBOM + sign ─▶ push to ECR
+                                                            │
+               ┌────────────────────────────────────────────┴───────────┐
+               ▼                                                         ▼
+   poller: Terraform deploys to ECS          alerts service: CI updates the tag in k8s/
+   through OIDC (foundation)                 ─▶ Argo CD syncs to EKS
+                                             ─▶ Rollout: canary, check the SLO,
+                                                promote or roll back
+               │                                                         │
+               └───────────────▶ SLO burn-rate alarms ─▶ SNS ◀───────────┘
+                                 traces show where the time went
+```
+
+The foundation covers build, test, scan, push, the ECS deploy and the single alarm.
+Everything else arrives in the sprint the table at the top gives it.
+
 ## How the pieces fit
 
 The SLO decides what "healthy" means, the canary uses that SLO to decide whether a release

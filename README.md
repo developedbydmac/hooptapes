@@ -34,6 +34,17 @@ The foundation is designed to cost close to nothing while idle: no NAT gateway, 
 
 Which DevOps and SRE practices land in which sprint, and what proves each one: [docs/practices-roadmap.md](docs/practices-roadmap.md).
 
+How the pipeline grows. Steps marked * come after the foundation; the roadmap says which sprint adds each.
+
+```
+ build ─▶ test ─▶ scan ─▶ SBOM + sign* ─▶ push to ECR
+   ├─▶ poller: Terraform deploys to ECS Fargate through OIDC
+   └─▶ alerts service*: tag updated in k8s/ ─▶ Argo CD ─▶ EKS canary, rolled back on a bad SLO
+ alarms: feed alarm ─▶ SLO burn-rate alarms* ─▶ SNS · traces* from feed to alert
+```
+
+The full table of what each practice changes is in [docs/practices-roadmap.md](docs/practices-roadmap.md#how-each-practice-changes-the-build).
+
 ## How to rebuild
 
 Coming once the first stack is applied. It will list prerequisites, the exact commands, what you should see, and how to tear it down.
