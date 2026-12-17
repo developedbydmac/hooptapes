@@ -30,6 +30,10 @@ None yet. The first SLO and `docs/slo.md` arrive with the foundation.
 
 The foundation is designed to cost close to nothing while idle: no NAT gateway, no EKS, a $20 monthly AWS budget alarm and a nightly scale-to-zero. Details: [docs/cost.md](docs/cost.md).
 
+## Practices roadmap
+
+Which DevOps and SRE practices land in which sprint, and what proves each one: [docs/practices-roadmap.md](docs/practices-roadmap.md).
+
 ## How to rebuild
 
 Coming once the first stack is applied. It will list prerequisites, the exact commands, what you should see, and how to tear it down.
