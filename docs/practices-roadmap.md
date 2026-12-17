@@ -25,4 +25,4 @@ interviews.
 ## Keep it small
 
 Each row is one or two build sessions, not a new project. If time runs short, the order to
-cut is tracing, then canary releases. The other four are part of "done".
+cut is tracing, then canary releases. The other four come first.
